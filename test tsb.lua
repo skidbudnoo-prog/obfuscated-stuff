@@ -40,6 +40,8 @@ if killsHop == nil then
 end
 killsHop = math.max(0, math.floor(killsHop))
 
+local higherKillsDifference = 15000
+
 local noRender = getgenv().NoRender == true
 local autoExecute = getgenv().AutoExecute == true
 local AUTOEXECUTE_URL = "https://raw.githubusercontent.com/skidbudnoo-prog/obfuscated-stuff/refs/heads/main/test%20tsb.lua"
@@ -2736,69 +2738,110 @@ getgenv().ScriptExecuted=false
                         return
                 end
 
-                local leaderstats = arg:FindFirstChild("leaderstats")
-                local totalKills
-
-                if leaderstats then
-                        totalKills = leaderstats:FindFirstChild("Total Kills")
-                else
-                        totalKills = arg:FindFirstChild("Total Kills")
-                end
-
-                if totalKills and killsHop > 0 and totalKills.Value >= killsHop then
-                        doHopServer()
-                        return true
-                end
-
-                if not totalKills then
-                        local connection = nil
-
-                        connection = arg.ChildAdded:Connect(function(child)
-                                if child.Name == "leaderstats" then
-                                        connection:Disconnect()
-                                        local connection2 = nil
-
-                                        connection2 = child.ChildAdded:Connect(function(child2)
-                                                if child2.Name == "Total Kills" then
-                                                        connection2:Disconnect()
-                                                        if killsHop > 0 and child2.Value >= killsHop then
-                                                                doHopServer()
-                                                                return
-                                                        end
-                                                        local connection3 = nil
-
-                                                        connection3 = child2:GetPropertyChangedSignal("Value"):Connect(function()
-                                                                if killsHop > 0 and child2.Value >= killsHop then
-                                                                        connection3:Disconnect()
-                                                                        doHopServer()
-                                                                end
-                                                        end)
-                                                end
-                                        end)
-                                end
-                        end)
-
+                if higherKillsDifference <= 0 then
                         return
                 end
 
-                local connection = nil
+                local function getLocalTotalKills()
+                        local localStats = localPlayer:FindFirstChild("leaderstats")
+                        local localStat = localStats and localStats:FindFirstChild("Total Kills")
+                        return localStat and tonumber(localStat.Value) or nil
+                end
 
-                connection = totalKills:GetPropertyChangedSignal("Value"):Connect(function()
-                        if killsHop > 0 and totalKills.Value >= killsHop then
-                                connection:Disconnect()
-                                doHopServer()
+                local function watchTotalKills(totalKills)
+                        local function checkDifference()
+                                if arg.Parent ~= Players or not totalKills.Parent then
+                                        return
+                                end
+
+                                local localKills = getLocalTotalKills()
+                                local otherKills = tonumber(totalKills.Value)
+                                if localKills and otherKills and otherKills >= localKills + higherKillsDifference then
+                                        doHopServer()
+                                end
                         end
-                end)
+
+                        checkDifference()
+                        totalKills:GetPropertyChangedSignal("Value"):Connect(checkDifference)
+                end
+
+                local function watchLeaderstats(leaderstats)
+                        local totalKills = leaderstats:FindFirstChild("Total Kills")
+                        if totalKills then
+                                watchTotalKills(totalKills)
+                                return
+                        end
+
+                        local statConnection
+                        statConnection = leaderstats.ChildAdded:Connect(function(child)
+                                if child.Name == "Total Kills" then
+                                        statConnection:Disconnect()
+                                        watchTotalKills(child)
+                                end
+                        end)
+                end
+
+                local leaderstats = arg:FindFirstChild("leaderstats")
+                if leaderstats then
+                        watchLeaderstats(leaderstats)
+                else
+                        local statsConnection
+                        statsConnection = arg.ChildAdded:Connect(function(child)
+                                if child.Name == "leaderstats" then
+                                        statsConnection:Disconnect()
+                                        watchLeaderstats(child)
+                                end
+                        end)
+                end
         end
 
         Players.PlayerAdded:Connect(function(player)
                 task.spawn(pcall, fn10, player)
         end)
 
+        task.spawn(function()
+                local localStats = localPlayer:WaitForChild("leaderstats", 30)
+                local localStat = localStats and localStats:WaitForChild("Total Kills", 30)
+                if not localStat then
+                        return
+                end
+
+                local function recheckPlayers()
+                        if higherKillsDifference <= 0 then
+                                return
+                        end
+                        for _, otherPlayer in ipairs(Players:GetPlayers()) do
+                                if otherPlayer ~= localPlayer then
+                                        local otherStats = otherPlayer:FindFirstChild("leaderstats")
+                                        local otherStat = otherStats and otherStats:FindFirstChild("Total Kills")
+                                        if otherStat and tonumber(otherStat.Value) >= (tonumber(localStat.Value) or 0) + higherKillsDifference then
+                                                doHopServer()
+                                                return
+                                        end
+                                end
+                        end
+                end
+
+                localStat:GetPropertyChangedSignal("Value"):Connect(recheckPlayers)
+                recheckPlayers()
+        end)
+
         for _, player in pairs(Players:GetPlayers()) do
                 if player ~= localPlayer then
                         task.spawn(pcall, fn10, player)
                 end
+        end
+
+        if killsHop > 0 then
+                task.spawn(function()
+                        while not flag9 do
+                                if (tonumber(n7) or 0) >= killsHop then
+                                        doHopServer()
+                                        return
+                                end
+                                task.wait(0.25)
+                        end
+                end)
         end
 
         local str = "undefined"
@@ -4988,6 +5031,14 @@ do
                                 return
                         end
 
+                        if v2.Parent ~= Players then
+                                flag4 = false
+                                fn19()
+                                v2 = fn7()
+                                now = nil
+                                return
+                        end
+
                         local character = v2.Character
                         local character2 = localPlayer.Character
                         if not character2 then
@@ -5066,21 +5117,42 @@ do
                                 return
                         end
 
-                        -- If the target is alive but temporarily missing parts / protected,
-                        -- keep the target locked instead of switching to another player.
-                        if not humanoidRootPart or not humanoid or not humanoidRootPart2 or not humanoid2 then
-                                return
-                        end
-
-                        if character:FindFirstChild("AbsoluteImmortal") then
-                                return
-                        end
-
+                        -- Release targets that become protected or otherwise invalid,
+                        -- rather than remaining stuck on them indefinitely.
                         local torso = character:FindFirstChild("Torso")
+                        local targetBlocked = character:FindFirstChildWhichIsA("ForceField")
+                                or character:FindFirstChild("AbsoluteImmortal")
+                                or character:FindFirstChild("BeingGrabbed")
+                                or character:FindFirstChild("HunterCounter")
+                                or character:FindFirstChild("AtomicCounter")
+                                or character:FindFirstChild("Counter")
+                                or (torso and torso.Transparency == 1)
 
-                        if not torso or torso.Transparency == 1 then
+                        if targetBlocked then
+                                flag4 = false
+                                fn19()
+                                v2 = nil
+                                v2 = fn7()
+                                now = nil
                                 return
                         end
+
+                        -- Missing character parts can be a short respawn/loading delay.
+                        -- Retry briefly, then choose another eligible player.
+                        if not humanoidRootPart or not humanoid or not humanoidRootPart2 or not humanoid2 or not torso then
+                                if not now then
+                                        now = tick()
+                                elseif tick() - now >= 3 then
+                                        flag4 = false
+                                        fn19()
+                                        v2 = nil
+                                        v2 = fn7()
+                                        now = nil
+                                end
+                                return
+                        end
+
+                        now = nil
 
                         if not flag4 then
                                 print("[Skidbidi] Targeting: " .. v2.Name)
