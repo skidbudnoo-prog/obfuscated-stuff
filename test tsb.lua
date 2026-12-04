@@ -635,29 +635,20 @@ UICorner_17.Parent = Leminimize
 
         local streak = 0
         local sessionStarted = os.clock()
-        local lastObservedTotalKills = tonumber((leaderstats:FindFirstChild("Total Kills") or leaderstats:WaitForChild("Total Kills")).Value) or 0
+        local streakKillStat = (player:FindFirstChild("leaderstats") or player:WaitForChild("leaderstats")):WaitForChild("Total Kills")
+        local lastObservedTotalKills = tonumber(streakKillStat.Value) or 0
 
-        -- Streak tab only: add exactly one for every newly recorded kill.
-        -- Polling avoids missing rapid value changes between signal callbacks.
-        task.spawn(function()
-                while player.Parent do
-                        local stats = player:FindFirstChild("leaderstats")
-                        local killStat = stats and stats:FindFirstChild("Total Kills")
-                        if killStat then
-                                local currentTotalKills = tonumber(killStat.Value) or lastObservedTotalKills
-                                if currentTotalKills > lastObservedTotalKills then
-                                        local newKills = currentTotalKills - lastObservedTotalKills
-                                        for _ = 1, newKills do
-                                                streak += 1
-                                        end
-                                        if TextLabel_8 and TextLabel_8.Parent then
-                                                TextLabel_8.Text = tostring(streak)
-                                        end
-                                end
-                                lastObservedTotalKills = currentTotalKills
+        -- Streak tab only: each positive Total Kills change counts as one streak kill.
+        -- This intentionally does not add the numeric size of the stat jump.
+        streakKillStat:GetPropertyChangedSignal("Value"):Connect(function()
+                local currentTotalKills = tonumber(streakKillStat.Value) or lastObservedTotalKills
+                if currentTotalKills > lastObservedTotalKills then
+                        streak += 1
+                        if TextLabel_8 and TextLabel_8.Parent then
+                                TextLabel_8.Text = tostring(streak)
                         end
-                        task.wait(0.1)
                 end
+                lastObservedTotalKills = currentTotalKills
         end)
 
         local function setLabel(label, value)
@@ -4879,85 +4870,87 @@ do
                                 return
                         end
                         flag11 = true
-                        local communicate = character2:FindFirstChild("Communicate")
-                        if not communicate then
-                                flag11 = false
-                                return
-                        end
-
-                        if not character2:GetAttribute("HoldingSpace") then
-                                local communicate2 = character2:FindFirstChild("Communicate")
-
-                                pcall(communicate2.FireServer, communicate2, {
-                                        Goal = "KeyPress",
-                                        Key = Enum.KeyCode.Space,
-                                        MousePos = CFrame.new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-                                })
-                        end
-
-                        if character2:FindFirstChild("Ragdoll") or character2:FindFirstChild("RagdollSim") then
-                                communicate:FireServer({ Dash = Enum.KeyCode.S, Key = Enum.KeyCode.Q, Goal = "KeyPress" })
-                        end
-
-                        if character2:GetAttribute("Ulted") == true then
-                                if targetIsAtCrowdedPosition(character) then
-                                        if tick() - lastCrowdSkill3 >= 0.8 then
-                                                lastCrowdSkill3 = tick()
-                                                VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Three, false, game)
-                                                task.wait(0.001)
-                                                VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Three, false, game)
-                                        end
-                                else
-                                        VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.One, false, game)
-                                        task.wait(0.001)
-                                        VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.One, false, game)
-                                end
-                                task.wait(0.05)
-                        elseif character:FindFirstChild("Ragdoll") or character:FindFirstChild("RagdollSim") or humanoid2.Health <= 10 then
-                                if character2:GetAttribute("HoldingM1") then
-                                        communicate:FireServer(unpack(tbl7))
-                                        task.wait(0.1)
-                                end
-
-                                print("spaming moves")
-
-                                if not (humanoid2.Health <= 10) then
-                                        if not now or tick() - now >= 7 then
-                                                communicate:FireServer(unpack(tbl9))
-                                                now = tick()
-                                        end
-                                end
-
-                                VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.One, false, game)
-                                task.wait(0.001)
-                                VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.One, false, game)
-                                task.wait(0.05)
-                                VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Two, false, game)
-                                task.wait(0.001)
-                                VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Two, false, game)
-                                task.wait(0.05)
-                                VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Three, false, game)
-                                task.wait(0.001)
-                                VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Three, false, game)
-                                task.wait(0.05)
-                                VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Four, false, game)
-                                task.wait(0.001)
-                                VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Four, false, game)
-                        else
-                                task.wait(0.1)
-                                print("spaming m1")
-
-                                if character2:GetAttribute("mobile") then
-                                        communicate:FireServer(unpack(tbl8))
-                                else
-                                        communicate:FireServer(unpack(tbl6))
-                                end
-
-                                task.wait(0.1)
-                                communicate:FireServer(unpack(tbl7))
-                                task.wait(0.1)
-                        end
-
+                        pcall(function()
+                            local communicate = character2:FindFirstChild("Communicate")
+                            if not communicate then
+                                    flag11 = false
+                                    return
+                            end
+    
+                            if not character2:GetAttribute("HoldingSpace") then
+                                    local communicate2 = character2:FindFirstChild("Communicate")
+    
+                                    pcall(communicate2.FireServer, communicate2, {
+                                            Goal = "KeyPress",
+                                            Key = Enum.KeyCode.Space,
+                                            MousePos = CFrame.new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+                                    })
+                            end
+    
+                            if character2:FindFirstChild("Ragdoll") or character2:FindFirstChild("RagdollSim") then
+                                    communicate:FireServer({ Dash = Enum.KeyCode.S, Key = Enum.KeyCode.Q, Goal = "KeyPress" })
+                            end
+    
+                            if character2:GetAttribute("Ulted") == true then
+                                    if targetIsAtCrowdedPosition(character) then
+                                            if tick() - lastCrowdSkill3 >= 0.8 then
+                                                    lastCrowdSkill3 = tick()
+                                                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Three, false, game)
+                                                    task.wait(0.001)
+                                                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Three, false, game)
+                                            end
+                                    else
+                                            VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.One, false, game)
+                                            task.wait(0.001)
+                                            VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.One, false, game)
+                                    end
+                                    task.wait(0.05)
+                            elseif character:FindFirstChild("Ragdoll") or character:FindFirstChild("RagdollSim") or humanoid2.Health <= 10 then
+                                    if character2:GetAttribute("HoldingM1") then
+                                            communicate:FireServer(unpack(tbl7))
+                                            task.wait(0.1)
+                                    end
+    
+                                    print("spaming moves")
+    
+                                    if not (humanoid2.Health <= 10) then
+                                            if not now or tick() - now >= 7 then
+                                                    communicate:FireServer(unpack(tbl9))
+                                                    now = tick()
+                                            end
+                                    end
+    
+                                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.One, false, game)
+                                    task.wait(0.001)
+                                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.One, false, game)
+                                    task.wait(0.05)
+                                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Two, false, game)
+                                    task.wait(0.001)
+                                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Two, false, game)
+                                    task.wait(0.05)
+                                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Three, false, game)
+                                    task.wait(0.001)
+                                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Three, false, game)
+                                    task.wait(0.05)
+                                    VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Four, false, game)
+                                    task.wait(0.001)
+                                    VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Four, false, game)
+                            else
+                                    task.wait(0.1)
+                                    print("spaming m1")
+    
+                                    if character2:GetAttribute("mobile") then
+                                            communicate:FireServer(unpack(tbl8))
+                                    else
+                                            communicate:FireServer(unpack(tbl6))
+                                    end
+    
+                                    task.wait(0.1)
+                                    communicate:FireServer(unpack(tbl7))
+                                    task.wait(0.1)
+                            end
+    
+                        end)
                         flag11 = false
                 end)
         end
