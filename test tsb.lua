@@ -22,7 +22,7 @@ local HttpService
 HttpService = game:GetService("HttpService")
 
 local settings = {
-        country = getgenv().FarmCountry or "United States",
+        country = getgenv().SetCountry or "United States",
         webhookUrl = getgenv().FarmWebhookUrl or ""
 }
 
@@ -2387,7 +2387,8 @@ end
         end
 
         task.spawn(function()
-                local totalKills = leaderstats:WaitForChild("Total Kills")
+                local statsFolder = localPlayer:WaitForChild("leaderstats")
+                local totalKills = statsFolder:WaitForChild("Total Kills")
                 local attribute = localPlayer:GetAttribute("LastEmoteSpin")
                 local value = totalKills.Value
                 n5 = totalKills.Value - savedCarriedKills
@@ -2478,10 +2479,11 @@ getgenv().SavedCarriedKills=%d
 getgenv().SavedEmotes=%d
 getgenv().SavedSessionStart=%d
 getgenv().KillsHop=%d
+getgenv().SetCountry=%q
 getgenv().NoRender=%s
 getgenv().AutoExecute=%s
 getgenv().ScriptExecuted=false
-]], getgenv().TimeFarmed, n3, savedEmotes, savedSessionStart, killsHop, tostring(noRender), tostring(autoExecute))
+]], getgenv().TimeFarmed, n3, savedEmotes, savedSessionStart, killsHop, settings.country, tostring(noRender), tostring(autoExecute))
 
                 if autoExecute and AUTOEXECUTE_URL ~= "" and not AUTOEXECUTE_URL:find("YOUR_SHORTENED_LOADER_URL_HERE", 1, true) then
                         teleportScript = teleportScript .. string.format("\ntask.wait(5)\nloadstring(game:HttpGet(%q))()\n", AUTOEXECUTE_URL)
@@ -5268,7 +5270,7 @@ end)
 
 task.spawn(function()
         while true do
-                if (#Players:GetPlayers() <= 7 or n8 >= 7) and not flag6 and not flag8 then
+                if (#Players:GetPlayers() <= 6 or n8 >= 7) and not flag6 and not flag8 then
                         doHopServer()
                 end
 
