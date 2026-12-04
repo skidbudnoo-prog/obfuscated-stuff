@@ -5024,7 +5024,19 @@ do
 
                 RunService.Heartbeat:Connect(function()
                         local ultimateCharacter = localPlayer.Character
+                        local ultimateHumanoid = ultimateCharacter and ultimateCharacter:FindFirstChildOfClass("Humanoid")
                         local isUltimateActive = ultimateCharacter and ultimateCharacter:GetAttribute("Ulted") == true
+
+                        if ultimateCharacter and ultimateHumanoid and not isUltimateActive then
+                                for _, track in ipairs(ultimateHumanoid:GetPlayingAnimationTracks()) do
+                                        local animation = track.Animation
+                                        local animationId = animation and animation.AnimationId or ""
+                                        if animationId:match("18435535291") or animationId:match("18435383478") then
+                                                isUltimateActive = true
+                                                break
+                                        end
+                                end
+                        end
 
                         if isUltimateActive then
                                 flag6 = true
@@ -5037,13 +5049,25 @@ do
                                         local selectedPosition = ultimatePositions[math.random(1, #ultimatePositions)]
 
                                         task.spawn(function()
-                                                local root = ultimateCharacter:FindFirstChild("HumanoidRootPart")
-                                                if root then
-                                                        root.CFrame = CFrame.new(selectedPosition)
+                                                if localPlayer.Character ~= ultimateCharacter then
+                                                        return
                                                 end
 
-                                                task.wait(0.2)
-                                                if localPlayer.Character == ultimateCharacter and ultimateCharacter:GetAttribute("Ulted") == true then
+                                                local destination = CFrame.new(selectedPosition)
+                                                for attempt = 1, 3 do
+                                                        if localPlayer.Character ~= ultimateCharacter then
+                                                                return
+                                                        end
+
+                                                        local root = ultimateCharacter:FindFirstChild("HumanoidRootPart")
+                                                        if root then
+                                                                ultimateCharacter:PivotTo(destination)
+                                                                root.CFrame = destination
+                                                        end
+                                                        task.wait(0.12)
+                                                end
+
+                                                if localPlayer.Character == ultimateCharacter then
                                                         pcall(function()
                                                                 VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Three, false, game)
                                                                 task.wait(0.05)
