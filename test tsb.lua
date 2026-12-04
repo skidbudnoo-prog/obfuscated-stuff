@@ -4886,6 +4886,10 @@ do
                                 return
                         end
 
+                        if character2:GetAttribute("Ulted") == true or flag6 then
+                                return
+                        end
+
                         if character:FindFirstChildWhichIsA("ForceField") then
                                 return
                         end
@@ -5019,22 +5023,10 @@ do
                 v2 = fn7()
 
                 RunService.Heartbeat:Connect(function()
-                        if not flag3 then
-                                if flag4 then
-                                        flag4 = false
-                                        fn19()
-                                        v2 = fn7()
-                                end
-
-                                return
-                        end
-
-                        if flag9 then
-                                return
-                        end
-
                         local ultimateCharacter = localPlayer.Character
-                        if ultimateCharacter and ultimateCharacter:GetAttribute("Ulted") == true then
+                        local isUltimateActive = ultimateCharacter and ultimateCharacter:GetAttribute("Ulted") == true
+
+                        if isUltimateActive then
                                 flag6 = true
                                 flag4 = false
                                 v2 = nil
@@ -5042,25 +5034,24 @@ do
 
                                 if not ultimatePositionActive then
                                         ultimatePositionActive = true
-                                        local root = ultimateCharacter:FindFirstChild("HumanoidRootPart")
                                         local selectedPosition = ultimatePositions[math.random(1, #ultimatePositions)]
 
-                                        if root then
-                                                root.CFrame = CFrame.new(selectedPosition)
-                                        end
-
                                         task.spawn(function()
-                                                task.wait(0.15)
+                                                local root = ultimateCharacter:FindFirstChild("HumanoidRootPart")
+                                                if root then
+                                                        root.CFrame = CFrame.new(selectedPosition)
+                                                end
+
+                                                task.wait(0.2)
                                                 if localPlayer.Character == ultimateCharacter and ultimateCharacter:GetAttribute("Ulted") == true then
                                                         pcall(function()
                                                                 VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Three, false, game)
-                                                                task.wait(0.001)
+                                                                task.wait(0.05)
                                                                 VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Three, false, game)
                                                         end)
                                                 end
                                         end)
                                 end
-
                                 return
                         elseif ultimatePositionActive then
                                 ultimatePositionActive = false
@@ -5068,6 +5059,19 @@ do
                                 flag4 = false
                                 v2 = fn7()
                                 now = nil
+                        end
+
+                        if not flag3 then
+                                if flag4 then
+                                        flag4 = false
+                                        fn19()
+                                        v2 = fn7()
+                                end
+                                return
+                        end
+
+                        if flag9 then
+                                return
                         end
 
                         if not v2 then
