@@ -5009,6 +5009,13 @@ do
 
         local function fn22()
                 local now = nil
+                local ultimatePositionActive = false
+                local ultimatePositions = {
+                        Vector3.new(3, 441, 88),
+                        Vector3.new(204, 440, 157),
+                        Vector3.new(321, 441, -38),
+                        Vector3.new(103, 440, -86),
+                }
                 v2 = fn7()
 
                 RunService.Heartbeat:Connect(function()
@@ -5024,6 +5031,43 @@ do
 
                         if flag9 then
                                 return
+                        end
+
+                        local ultimateCharacter = localPlayer.Character
+                        if ultimateCharacter and ultimateCharacter:GetAttribute("Ulted") == true then
+                                flag6 = true
+                                flag4 = false
+                                v2 = nil
+                                now = nil
+
+                                if not ultimatePositionActive then
+                                        ultimatePositionActive = true
+                                        local root = ultimateCharacter:FindFirstChild("HumanoidRootPart")
+                                        local selectedPosition = ultimatePositions[math.random(1, #ultimatePositions)]
+
+                                        if root then
+                                                root.CFrame = CFrame.new(selectedPosition)
+                                        end
+
+                                        task.spawn(function()
+                                                task.wait(0.15)
+                                                if localPlayer.Character == ultimateCharacter and ultimateCharacter:GetAttribute("Ulted") == true then
+                                                        pcall(function()
+                                                                VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Three, false, game)
+                                                                task.wait(0.001)
+                                                                VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Three, false, game)
+                                                        end)
+                                                end
+                                        end)
+                                end
+
+                                return
+                        elseif ultimatePositionActive then
+                                ultimatePositionActive = false
+                                flag6 = false
+                                flag4 = false
+                                v2 = fn7()
+                                now = nil
                         end
 
                         if not v2 then
